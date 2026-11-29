@@ -9,37 +9,11 @@ day=Day$day_num
 day_dir=$event/$day
 csproj=$day_dir/$day.csproj
 
-mkdir $day_dir
+# Create a new project for the day and add the Shared project as a reference
+dotnet new console -n $day -o $day_dir
+dotnet reference add Shared/Shared.csproj --project $csproj
 
-cat > $csproj << EOF
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>disable</Nullable>
-    <PublishSingleFile>True</PublishSingleFile>
-    <AssemblyName>day$day_num</AssemblyName>
-    <LangVersion>default</LangVersion>
-  </PropertyGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\Shared\Shared.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="sample.txt">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="input.txt">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
-</Project>
-EOF
-
+# Replace the default file with a AOC template
 cat > $day_dir/Program.cs << EOF
 // Advent of Code challenge: https://adventofcode.com/$event/day/$day_num
 Console.WriteLine("AoC - Day $day_num\n\n");
@@ -62,7 +36,20 @@ foreach (var inputFile in new[] { "sample.txt", "input.txt" })
 }
 EOF
 
+# Add input files to the new project
 curl -H "Cookie: session=$AOC__SESSION__TOKEN" "https://adventofcode.com/$event/day/$day_num/input" -o $day_dir/input.txt
 touch $day_dir/sample.txt
+python3 update_csproj.py $csproj
 
-dotnet sln $event/AoC.$event.sln add $csproj
+# Add the new project to the event's solution
+sln_file="$event/AoC.$event.sln"
+
+if [[ ! -f "$sln_file" ]]; then
+    sln_file="$event/AoC.$event.slnx"
+    
+    if [[ ! -f "$sln_file" ]]; then
+        dotnet new sln -n "AoC.$event" -o "$event" --format slnx
+    fi
+fi
+
+dotnet sln $sln_file add $csproj
