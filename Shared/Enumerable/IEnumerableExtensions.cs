@@ -139,4 +139,17 @@ public static class IEnumerableExtensions
             }
         }
     }
+    
+    public static Dictionary<T, int> ToCountDictionary<T>(this IEnumerable<T> collection) where T : notnull
+    {
+        var dictionary = new Dictionary<T, int>();
+
+        foreach (var element in collection)
+        {
+            dictionary.TryGetValue(element, out var count);
+            dictionary[element] = count + 1;
+        }
+
+        return dictionary;
+    }
 }
