@@ -2,6 +2,8 @@
 
 Console.WriteLine("AoC - Day 4\n\n");
 
+const char wildcard = '?';
+
 foreach (var inputFile in new[] { "sample.txt", "input.txt" })
 {
     if (!File.Exists(inputFile))
@@ -15,78 +17,48 @@ foreach (var inputFile in new[] { "sample.txt", "input.txt" })
         .Where(line => !string.IsNullOrEmpty(line))
         .ToList();
 
-    var part1 = barcodes.Select(GetMinInstructions).Sum();
+    var part1 = barcodes.Select(FindFewestNumberOfInstructions).Sum();
     Console.WriteLine($"Part 1: {part1}");
     
-    // lol brute force will not work
-    
-    // var longBarCode = string.Join("", barcodes);
-    // var part2 = GetMinInstructions(longBarCode);
-    // Console.WriteLine($"Part 2: {part2}\n");
+    var part2 = FindFewestNumberOfInstructions(string.Join("", barcodes));
+    Console.WriteLine($"Part 2: {part2}\n");
 }
 
 return;
 
-static int GetMinInstructions(string barcode)
+static int FindFewestNumberOfInstructions(string barcode)
 {
-    var options = "roygbv";
-    var queue = new Queue<string>();
-
-    if (barcode[0] != '?')
+    for (var i = 1; i < barcode.Length; i++)
     {
-        queue.Enqueue(barcode[0].ToString());
-    }
-    else
-    {
-        foreach (var option in options)
+        if (IsValidPatternLength(barcode, i))
         {
-            queue.Enqueue(option.ToString());
-        }
-    }
-    
-    while (queue.Count > 0)
-    {
-        var current = queue.Dequeue();
-
-        if (IsValidPattern(barcode, current))
-        {
-            return current.Length;
-        }
-
-        if (current.Length > barcode.Length)
-        {
-            continue;
-        }
-        
-        if (barcode[current.Length] != '?')
-        {
-            queue.Enqueue(current + barcode[current.Length]);
-            continue;
-        }
-        
-        foreach (var option in options)
-        {
-            queue.Enqueue(current + option);
+            return i;
         }
     }
 
-    throw new Exception("No solution found");
+    return barcode.Length;
 }
 
-static bool IsValidPattern(string barcode, string pattern)
+static bool IsValidPatternLength(string barcode, int patternLength)
 {
-    var bi = 0;
-    var pi = 0;
-
-    while (bi < barcode.Length)
+    for (var i = 0; i < patternLength; i++)
     {
-        if (barcode[bi] != '?' && barcode[bi] != pattern[pi])
+        var color = wildcard;
+        
+        for (var j = i; j < barcode.Length; j += patternLength)
         {
-            return false;
-        }
+            if (color == barcode[j] || barcode[j] == wildcard)
+            {
+                continue;
+            }
 
-        bi++;
-        pi = pi == pattern.Length - 1 ? 0 : pi + 1;
+            if (color != wildcard)
+            {
+                return false;
+            }
+            
+            color = barcode[j];
+        }
     }
 
     return true;
